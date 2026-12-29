@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 13: One-way directional boost/slide tiles
+// Teleport Grid - Phase 14: Hazard tiles (spike/void traps that reset player)
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -21,6 +21,7 @@ const TILE = {
   BOOST_RIGHT: 9,
   BOOST_DOWN: 10,
   BOOST_LEFT: 11,
+  HAZARD: 12,
 };
 
 const BOOST_DIRS = {
@@ -44,7 +45,7 @@ const LEVELS = [
     grid: [
       [2, 0, 0, 1, 0, 0, 0, 0],
       [0, 1, 0, 1, 0, 1, 1, 0],
-      [0, 1, 4, 0, 0, 0, 1, 0],
+      [0, 1, 4, 0, 12, 0, 1, 0],
       [0, 0, 0, 1, 1, 0, 1, 0],
       [1, 1, 0, 0, 1, 1, 4, 10],
       [0, 0, 0, 1, 1, 1, 1, 0],
@@ -60,7 +61,7 @@ const LEVELS = [
       [2, 0, 0, 1, 0, 0, 1, 7, 0, 0],
       [0, 1, 0, 1, 0, 0, 1, 4, 10, 0],
       [0, 1, 0, 4, 1, 0, 1, 1, 0, 1],
-      [0, 0, 0, 1, 1, 0, 0, 1, 0, 0],
+      [0, 0, 0, 1, 1, 12, 0, 1, 0, 0],
       [1, 1, 1, 1, 1, 1, 0, 5, 0, 0],
       [0, 0, 0, 0, 1, 0, 0, 1, 1, 1],
       [0, 1, 1, 0, 1, 1, 1, 1, 7, 0],
@@ -80,7 +81,7 @@ const LEVELS = [
       [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0],
       [1, 1, 1, 1, 1, 1, 0, 1, 5, 0, 0, 1],
       [0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1],
-      [0, 1, 5, 0, 1, 0, 1, 1, 0, 0, 0, 0],
+      [0, 1, 5, 0, 1, 0, 1, 1, 0, 12, 0, 0],
       [0, 1, 1, 0, 1, 0, 1, 0, 6, 0, 1, 0],
       [0, 7, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0],
       [0, 6, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0],
@@ -275,6 +276,23 @@ function drawTile(row, col, type) {
     ctx.textBaseline = "middle";
     ctx.fillText(BOOST_DIRS[type].symbol, cx, cy + 1);
     ctx.restore();
+  } else if (type === TILE.HAZARD) {
+    const cx = x + tileSize / 2;
+    const cy = y + tileSize / 2;
+    const r = tileSize * 0.24;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(239, 68, 68, 0.2)";
+    ctx.fillRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy - r);
+    ctx.lineTo(cx + r, cy + r);
+    ctx.moveTo(cx + r, cy - r);
+    ctx.lineTo(cx - r, cy + r);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -312,6 +330,10 @@ function applyTileEffects(grid) {
     steps += 1;
     const tile = grid[player.row][player.col];
 
+    if (tile === TILE.HAZARD) {
+      return "hazard";
+    }
+
     if (tile === TILE.KEY) {
       collectedKeys.add(`${player.row},${player.col}`);
     }
@@ -337,6 +359,7 @@ function applyTileEffects(grid) {
     }
     break;
   }
+  return "ok";
 }
 
 function movePlayer(dRow, dCol) {
@@ -352,10 +375,12 @@ function movePlayer(dRow, dCol) {
 
   player.row = nextRow;
   player.col = nextCol;
-  applyTileEffects(grid);
-
   moves += 1;
-  if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
+
+  const outcome = applyTileEffects(grid);
+  if (outcome === "hazard") {
+    spawnPlayer(grid);
+  } else if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
     levelComplete = true;
   }
 
