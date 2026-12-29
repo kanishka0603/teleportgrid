@@ -138,4 +138,11 @@ body {
   text-align: center;
   font-size: 0.85rem;
   color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.best-record strong {
+  color: #facc15;
 }

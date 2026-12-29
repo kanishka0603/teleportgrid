@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 18: Timer & Star Rating system
+// Teleport Grid - Phase 19: LocalStorage persistence for best records
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -6,6 +6,7 @@ const levelLabelEl = document.getElementById("level-label");
 const keysLabelEl = document.getElementById("keys-label");
 const movesLabelEl = document.getElementById("moves-label");
 const timeLabelEl = document.getElementById("time-label");
+const bestLabelEl = document.getElementById("best-label");
 const levelButtons = document.querySelectorAll(".level-btn");
 const undoBtn = document.getElementById("undo-btn");
 const restartBtn = document.getElementById("restart-btn");
@@ -133,6 +134,36 @@ function stopTimer() {
   }
 }
 
+const STORAGE_KEY = "teleport-grid-records-v1";
+let records = loadRecords();
+
+function loadRecords() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveRecords() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
+function updateBestRecord(levelId, moveCount, seconds, stars) {
+  const prev = records[levelId];
+  const next = {
+    stars: prev ? Math.max(prev.stars, stars) : stars,
+    bestMoves: prev ? Math.min(prev.bestMoves, moveCount) : moveCount,
+    bestTime: prev ? Math.min(prev.bestTime, seconds) : seconds,
+  };
+  records[levelId] = next;
+  saveRecords();
+}
+
 function calculateStars(moveCount, parMoves) {
   if (moveCount <= parMoves) return 3;
   if (moveCount <= parMoves + 5) return 2;
@@ -218,6 +249,10 @@ function updateHud() {
   keysLabelEl.textContent = `${collectedKeys.size}/${totalKeys}`;
   movesLabelEl.textContent = String(moves);
   timeLabelEl.textContent = formatTime(elapsedSeconds);
+  const best = records[getCurrentLevel().id];
+  bestLabelEl.textContent = best
+    ? `${"★".repeat(best.stars)} • ${best.bestMoves} moves • ${formatTime(best.bestTime)}`
+    : "—";
   undoBtn.disabled = moveHistory.length === 0;
   levelButtons.forEach((btn) => {
     const idx = Number(btn.dataset.level);
@@ -505,6 +540,8 @@ function movePlayer(dRow, dCol) {
   } else if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
     levelComplete = true;
     stopTimer();
+    const stars = calculateStars(moves, getCurrentLevel().parMoves);
+    updateBestRecord(getCurrentLevel().id, moves, elapsedSeconds, stars);
     spawnParticles(player.row, player.col, "#22c55e", 22);
   }
 
