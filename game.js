@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 14: Hazard tiles (spike/void traps that reset player)
+// Teleport Grid - Phase 15: Toggling laser gates (alternate every move)
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -22,6 +22,7 @@ const TILE = {
   BOOST_DOWN: 10,
   BOOST_LEFT: 11,
   HAZARD: 12,
+  LASER_GATE: 13,
 };
 
 const BOOST_DIRS = {
@@ -66,7 +67,7 @@ const LEVELS = [
       [0, 0, 0, 0, 1, 0, 0, 1, 1, 1],
       [0, 1, 1, 0, 1, 1, 1, 1, 7, 0],
       [0, 5, 0, 0, 0, 1, 0, 0, 0, 0],
-      [0, 1, 1, 1, 0, 0, 0, 0, 0, 1],
+      [0, 1, 1, 1, 0, 13, 0, 0, 0, 1],
       [0, 0, 0, 1, 1, 1, 1, 1, 0, 3],
     ],
   },
@@ -84,7 +85,7 @@ const LEVELS = [
       [0, 1, 5, 0, 1, 0, 1, 1, 0, 12, 0, 0],
       [0, 1, 1, 0, 1, 0, 1, 0, 6, 0, 1, 0],
       [0, 7, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0],
-      [0, 6, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0],
+      [0, 6, 0, 1, 1, 0, 0, 0, 1, 0, 13, 0],
       [0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1],
       [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 3],
     ],
@@ -120,6 +121,10 @@ function countKeys(grid) {
 
 function isExitUnlocked() {
   return collectedKeys.size >= totalKeys;
+}
+
+function isLaserActive() {
+  return moves % 2 === 1;
 }
 
 function updateHud() {
@@ -293,6 +298,22 @@ function drawTile(row, col, type) {
     ctx.lineTo(cx - r, cy + r);
     ctx.stroke();
     ctx.restore();
+  } else if (type === TILE.LASER_GATE) {
+    const active = isLaserActive();
+    const cy = y + tileSize / 2;
+
+    ctx.save();
+    ctx.fillStyle = active ? "rgba(249, 115, 22, 0.2)" : "rgba(100, 116, 139, 0.1)";
+    ctx.fillRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
+
+    ctx.strokeStyle = active ? "#f97316" : "#475569";
+    ctx.lineWidth = active ? 4 : 2;
+    if (!active) ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x + pad, cy);
+    ctx.lineTo(x + tileSize - pad, cy);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -330,7 +351,7 @@ function applyTileEffects(grid) {
     steps += 1;
     const tile = grid[player.row][player.col];
 
-    if (tile === TILE.HAZARD) {
+    if (tile === TILE.HAZARD || (tile === TILE.LASER_GATE && isLaserActive())) {
       return "hazard";
     }
 
