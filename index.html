@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teleport Grid</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hud">
+      <div class="brand">
+        <span class="dot"></span>
+        <h1>TELEPORT GRID</h1>
+      </div>
+      <div class="stats">
+        <span>Level: <strong id="level-label">Easy</strong></span>
+        <span>Moves: <strong id="moves-label">0</strong></span>
+      </div>
+    </header>
+
+    <section class="board-wrap">
+      <canvas id="game-canvas" width="480" height="480" aria-label="Teleport Grid Game Board"></canvas>
+    </section>
+
+    <footer class="controls-bar">
+      <p class="hint">Use Arrow Keys or WASD to move. Reach the exit portal.</p>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
