@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 6: Paired Teleport Pads and teleportation logic
+// Teleport Grid - Phase 7: Exit portal detection and level-complete state
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -42,6 +42,7 @@ const player = {
 
 let moves = 0;
 let currentLevelName = "Easy";
+let levelComplete = false;
 
 function updateHud() {
   levelLabelEl.textContent = currentLevelName;
@@ -187,6 +188,8 @@ function findLinkedPortal(grid, row, col) {
 }
 
 function movePlayer(dRow, dCol) {
+  if (levelComplete) return false;
+
   const nextRow = player.row + dRow;
   const nextCol = player.col + dCol;
 
@@ -206,6 +209,10 @@ function movePlayer(dRow, dCol) {
   }
 
   moves += 1;
+  if (sampleGrid[player.row][player.col] === TILE.EXIT) {
+    levelComplete = true;
+  }
+
   updateHud();
   render();
   return true;
@@ -213,6 +220,7 @@ function movePlayer(dRow, dCol) {
 
 function restartLevel() {
   moves = 0;
+  levelComplete = false;
   spawnPlayer(sampleGrid);
   updateHud();
   render();
@@ -245,9 +253,32 @@ function handleKeyDown(event) {
   movePlayer(dir[0], dir[1]);
 }
 
+function drawWinBanner() {
+  ctx.save();
+  ctx.fillStyle = "rgba(9, 13, 22, 0.78)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#22c55e";
+  ctx.font = "bold 32px system-ui, sans-serif";
+  ctx.fillText("LEVEL COMPLETE!", canvas.width / 2, canvas.height / 2 - 16);
+
+  ctx.fillStyle = "#e6eefc";
+  ctx.font = "18px system-ui, sans-serif";
+  ctx.fillText(`Cleared in ${moves} moves`, canvas.width / 2, canvas.height / 2 + 18);
+
+  ctx.fillStyle = "#8fa3c7";
+  ctx.font = "14px system-ui, sans-serif";
+  ctx.fillText("Press R to restart", canvas.width / 2, canvas.height / 2 + 48);
+  ctx.restore();
+}
+
 function render() {
   renderGrid(sampleGrid);
   drawPlayer();
+  if (levelComplete) {
+    drawWinBanner();
+  }
 }
 
 window.addEventListener("keydown", handleKeyDown);
