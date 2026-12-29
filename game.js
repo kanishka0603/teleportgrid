@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 5: Move counter, level label updates, and restart (R)
+// Teleport Grid - Phase 6: Paired Teleport Pads and teleportation logic
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -10,14 +10,23 @@ const TILE = {
   WALL: 1,
   START: 2,
   EXIT: 3,
+  PORTAL_A: 4,
+  PORTAL_B: 5,
+  PORTAL_C: 6,
+};
+
+const PORTAL_STYLES = {
+  [TILE.PORTAL_A]: { stroke: "#a855f7", fill: "rgba(168, 85, 247, 0.25)", label: "A" },
+  [TILE.PORTAL_B]: { stroke: "#f59e0b", fill: "rgba(245, 158, 11, 0.25)", label: "B" },
+  [TILE.PORTAL_C]: { stroke: "#ec4899", fill: "rgba(236, 72, 153, 0.25)", label: "C" },
 };
 
 const sampleGrid = [
   [2, 0, 0, 1, 0, 0, 0, 0],
   [0, 1, 0, 1, 0, 1, 1, 0],
-  [0, 1, 0, 0, 0, 0, 1, 0],
+  [0, 1, 4, 0, 0, 0, 1, 0],
   [0, 0, 0, 1, 1, 0, 1, 0],
-  [1, 1, 0, 0, 1, 0, 0, 0],
+  [1, 1, 0, 0, 1, 0, 4, 0],
   [0, 0, 0, 1, 1, 1, 1, 0],
   [0, 1, 0, 0, 0, 0, 0, 0],
   [0, 1, 1, 1, 0, 1, 0, 3],
@@ -121,6 +130,31 @@ function drawTile(row, col, type) {
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#22c55e";
     ctx.stroke();
+  } else if (PORTAL_STYLES[type]) {
+    const style = PORTAL_STYLES[type];
+    const cx = x + TILE_SIZE / 2;
+    const cy = y + TILE_SIZE / 2;
+    const r = TILE_SIZE * 0.32;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r, cy);
+    ctx.closePath();
+    ctx.fillStyle = style.fill;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = style.stroke;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `bold ${Math.round(TILE_SIZE * 0.28)}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(style.label, cx, cy + 1);
+    ctx.restore();
   }
 }
 
@@ -140,6 +174,18 @@ function isWalkable(grid, row, col) {
   return grid[row][col] !== TILE.WALL;
 }
 
+function findLinkedPortal(grid, row, col) {
+  const portalType = grid[row][col];
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      if ((r !== row || c !== col) && grid[r][c] === portalType) {
+        return { row: r, col: c };
+      }
+    }
+  }
+  return null;
+}
+
 function movePlayer(dRow, dCol) {
   const nextRow = player.row + dRow;
   const nextCol = player.col + dCol;
@@ -150,6 +196,15 @@ function movePlayer(dRow, dCol) {
 
   player.row = nextRow;
   player.col = nextCol;
+
+  if (PORTAL_STYLES[sampleGrid[nextRow][nextCol]]) {
+    const linked = findLinkedPortal(sampleGrid, nextRow, nextCol);
+    if (linked) {
+      player.row = linked.row;
+      player.col = linked.col;
+    }
+  }
+
   moves += 1;
   updateHud();
   render();
