@@ -1,7 +1,9 @@
-// Teleport Grid - Phase 4: Keyboard movement (WASD / Arrow keys) & collision
+// Teleport Grid - Phase 5: Move counter, level label updates, and restart (R)
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
+const levelLabelEl = document.getElementById("level-label");
+const movesLabelEl = document.getElementById("moves-label");
 
 const TILE = {
   FLOOR: 0,
@@ -28,6 +30,14 @@ const player = {
   row: 0,
   col: 0,
 };
+
+let moves = 0;
+let currentLevelName = "Easy";
+
+function updateHud() {
+  levelLabelEl.textContent = currentLevelName;
+  movesLabelEl.textContent = String(moves);
+}
 
 function findStartPosition(grid) {
   for (let row = 0; row < grid.length; row++) {
@@ -140,8 +150,17 @@ function movePlayer(dRow, dCol) {
 
   player.row = nextRow;
   player.col = nextCol;
+  moves += 1;
+  updateHud();
   render();
   return true;
+}
+
+function restartLevel() {
+  moves = 0;
+  spawnPlayer(sampleGrid);
+  updateHud();
+  render();
 }
 
 const KEY_DIRECTIONS = {
@@ -157,6 +176,13 @@ const KEY_DIRECTIONS = {
 
 function handleKeyDown(event) {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+
+  if (key === "r") {
+    event.preventDefault();
+    restartLevel();
+    return;
+  }
+
   const dir = KEY_DIRECTIONS[key];
   if (!dir) return;
 
@@ -170,5 +196,4 @@ function render() {
 }
 
 window.addEventListener("keydown", handleKeyDown);
-spawnPlayer(sampleGrid);
-render();
+restartLevel();
