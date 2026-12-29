@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 16: Undo last move (Z / Undo button)
+// Teleport Grid - Phase 17: Teleportation particle burst & visual feedback
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -106,6 +106,60 @@ let levelComplete = false;
 let collectedKeys = new Set();
 let totalKeys = 0;
 let moveHistory = [];
+let particles = [];
+let animFrameId = null;
+
+function spawnParticles(row, col, color, count = 14) {
+  const cx = col * tileSize + tileSize / 2;
+  const cy = row * tileSize + tileSize / 2;
+
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+    const speed = 1.2 + Math.random() * 2.4;
+    particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 2 + Math.random() * 2.5,
+      color,
+      alpha: 1,
+    });
+  }
+
+  if (!animFrameId) {
+    animFrameId = requestAnimationFrame(animateParticles);
+  }
+}
+
+function animateParticles() {
+  particles = particles.filter((p) => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.alpha -= 0.045;
+    return p.alpha > 0.02;
+  });
+
+  render();
+
+  if (particles.length > 0) {
+    animFrameId = requestAnimationFrame(animateParticles);
+  } else {
+    animFrameId = null;
+  }
+}
+
+function drawParticles() {
+  ctx.save();
+  for (const p of particles) {
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 
 function getCurrentLevel() {
   return LEVELS[currentLevelIndex];
@@ -355,18 +409,23 @@ function applyTileEffects(grid) {
     const tile = grid[player.row][player.col];
 
     if (tile === TILE.HAZARD || (tile === TILE.LASER_GATE && isLaserActive())) {
+      spawnParticles(player.row, player.col, "#ef4444", 16);
       return "hazard";
     }
 
-    if (tile === TILE.KEY) {
+    if (tile === TILE.KEY && !collectedKeys.has(`${player.row},${player.col}`)) {
       collectedKeys.add(`${player.row},${player.col}`);
+      spawnParticles(player.row, player.col, "#facc15", 12);
     }
 
     if (PORTAL_STYLES[tile]) {
       const linked = findLinkedPortal(grid, player.row, player.col);
       if (linked) {
+        const color = PORTAL_STYLES[tile].stroke;
+        spawnParticles(player.row, player.col, color, 14);
         player.row = linked.row;
         player.col = linked.col;
+        spawnParticles(player.row, player.col, color, 14);
         break;
       }
     }
@@ -413,6 +472,7 @@ function movePlayer(dRow, dCol) {
     spawnPlayer(grid);
   } else if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
     levelComplete = true;
+    spawnParticles(player.row, player.col, "#22c55e", 22);
   }
 
   updateHud();
@@ -507,6 +567,7 @@ function drawWinBanner() {
 function render() {
   renderGrid(getCurrentLevel().grid);
   drawPlayer();
+  drawParticles();
   if (levelComplete) {
     drawWinBanner();
   }
