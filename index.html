@@ -26,7 +26,10 @@
         <button class="level-btn" data-level="1" type="button">Medium</button>
         <button class="level-btn" data-level="2" type="button">Hard</button>
       </div>
-      <button id="restart-btn" class="action-btn" type="button">Restart (R)</button>
+      <div class="action-buttons">
+        <button id="undo-btn" class="action-btn" type="button" disabled>Undo (Z)</button>
+        <button id="restart-btn" class="action-btn" type="button">Restart (R)</button>
+      </div>
     </section>
 
     <section class="board-wrap">
@@ -34,7 +37,7 @@
     </section>
 
     <footer class="controls-bar">
-      <p class="hint">Use Arrow Keys or WASD to move. Press R to restart.</p>
+      <p class="hint">Use Arrow Keys or WASD to move. Z to undo, R to restart.</p>
     </footer>
   </main>
 

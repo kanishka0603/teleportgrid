@@ -81,7 +81,8 @@ body {
   flex-wrap: wrap;
 }
 
-.level-buttons {
+.level-buttons,
+.action-buttons {
   display: flex;
   gap: 8px;
 }
@@ -97,6 +98,11 @@ body {
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .level-btn:hover,

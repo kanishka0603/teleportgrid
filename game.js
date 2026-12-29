@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 15: Toggling laser gates (alternate every move)
+// Teleport Grid - Phase 16: Undo last move (Z / Undo button)
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -6,6 +6,7 @@ const levelLabelEl = document.getElementById("level-label");
 const keysLabelEl = document.getElementById("keys-label");
 const movesLabelEl = document.getElementById("moves-label");
 const levelButtons = document.querySelectorAll(".level-btn");
+const undoBtn = document.getElementById("undo-btn");
 const restartBtn = document.getElementById("restart-btn");
 
 const TILE = {
@@ -104,6 +105,7 @@ let moves = 0;
 let levelComplete = false;
 let collectedKeys = new Set();
 let totalKeys = 0;
+let moveHistory = [];
 
 function getCurrentLevel() {
   return LEVELS[currentLevelIndex];
@@ -131,6 +133,7 @@ function updateHud() {
   levelLabelEl.textContent = getCurrentLevel().name;
   keysLabelEl.textContent = `${collectedKeys.size}/${totalKeys}`;
   movesLabelEl.textContent = String(moves);
+  undoBtn.disabled = moveHistory.length === 0;
   levelButtons.forEach((btn) => {
     const idx = Number(btn.dataset.level);
     btn.classList.toggle("active", idx === currentLevelIndex);
@@ -394,6 +397,13 @@ function movePlayer(dRow, dCol) {
     return false;
   }
 
+  moveHistory.push({
+    row: player.row,
+    col: player.col,
+    moves,
+    collectedKeys: new Set(collectedKeys),
+  });
+
   player.row = nextRow;
   player.col = nextCol;
   moves += 1;
@@ -410,6 +420,19 @@ function movePlayer(dRow, dCol) {
   return true;
 }
 
+function undoMove() {
+  if (moveHistory.length === 0) return;
+
+  const prev = moveHistory.pop();
+  player.row = prev.row;
+  player.col = prev.col;
+  moves = prev.moves;
+  collectedKeys = prev.collectedKeys;
+  levelComplete = false;
+  updateHud();
+  render();
+}
+
 function loadLevel(index) {
   currentLevelIndex = index;
   const grid = getCurrentLevel().grid;
@@ -417,6 +440,7 @@ function loadLevel(index) {
   moves = 0;
   levelComplete = false;
   collectedKeys = new Set();
+  moveHistory = [];
   totalKeys = countKeys(grid);
   spawnPlayer(grid);
   updateHud();
@@ -444,6 +468,12 @@ function handleKeyDown(event) {
   if (key === "r") {
     event.preventDefault();
     restartLevel();
+    return;
+  }
+
+  if (key === "z") {
+    event.preventDefault();
+    undoMove();
     return;
   }
 
@@ -487,6 +517,11 @@ levelButtons.forEach((btn) => {
     loadLevel(Number(btn.dataset.level));
     btn.blur();
   });
+});
+
+undoBtn.addEventListener("click", () => {
+  undoMove();
+  undoBtn.blur();
 });
 
 restartBtn.addEventListener("click", () => {
