@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 7: Exit portal detection and level-complete state
+// Teleport Grid - Phase 8: Easy level design & levels structure
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -21,19 +21,26 @@ const PORTAL_STYLES = {
   [TILE.PORTAL_C]: { stroke: "#ec4899", fill: "rgba(236, 72, 153, 0.25)", label: "C" },
 };
 
-const sampleGrid = [
-  [2, 0, 0, 1, 0, 0, 0, 0],
-  [0, 1, 0, 1, 0, 1, 1, 0],
-  [0, 1, 4, 0, 0, 0, 1, 0],
-  [0, 0, 0, 1, 1, 0, 1, 0],
-  [1, 1, 0, 0, 1, 0, 4, 0],
-  [0, 0, 0, 1, 1, 1, 1, 0],
-  [0, 1, 0, 0, 0, 0, 0, 0],
-  [0, 1, 1, 1, 0, 1, 0, 3],
+const LEVELS = [
+  {
+    id: "easy",
+    name: "Easy",
+    parMoves: 9,
+    grid: [
+      [2, 0, 0, 1, 0, 0, 0, 0],
+      [0, 1, 0, 1, 0, 1, 1, 0],
+      [0, 1, 4, 0, 0, 0, 1, 0],
+      [0, 0, 0, 1, 1, 0, 1, 0],
+      [1, 1, 0, 0, 1, 1, 4, 0],
+      [0, 0, 0, 1, 1, 1, 1, 0],
+      [0, 1, 0, 0, 0, 1, 0, 0],
+      [0, 1, 1, 1, 0, 1, 0, 3],
+    ],
+  },
 ];
 
-const GRID_SIZE = sampleGrid.length;
-const TILE_SIZE = canvas.width / GRID_SIZE;
+let currentLevelIndex = 0;
+let tileSize = canvas.width / LEVELS[0].grid.length;
 
 const player = {
   row: 0,
@@ -41,11 +48,14 @@ const player = {
 };
 
 let moves = 0;
-let currentLevelName = "Easy";
 let levelComplete = false;
 
+function getCurrentLevel() {
+  return LEVELS[currentLevelIndex];
+}
+
 function updateHud() {
-  levelLabelEl.textContent = currentLevelName;
+  levelLabelEl.textContent = getCurrentLevel().name;
   movesLabelEl.textContent = String(moves);
 }
 
@@ -67,9 +77,9 @@ function spawnPlayer(grid) {
 }
 
 function drawPlayer() {
-  const cx = player.col * TILE_SIZE + TILE_SIZE / 2;
-  const cy = player.row * TILE_SIZE + TILE_SIZE / 2;
-  const radius = TILE_SIZE * 0.28;
+  const cx = player.col * tileSize + tileSize / 2;
+  const cy = player.row * tileSize + tileSize / 2;
+  const radius = tileSize * 0.28;
 
   ctx.save();
 
@@ -97,32 +107,32 @@ function drawPlayer() {
 }
 
 function drawTile(row, col, type) {
-  const x = col * TILE_SIZE;
-  const y = row * TILE_SIZE;
+  const x = col * tileSize;
+  const y = row * tileSize;
   const pad = 4;
 
   // Base floor
   ctx.fillStyle = "#0e1526";
-  ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+  ctx.fillRect(x, y, tileSize, tileSize);
   ctx.strokeStyle = "#1a2540";
   ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+  ctx.strokeRect(x, y, tileSize, tileSize);
 
   if (type === TILE.WALL) {
     ctx.fillStyle = "#263554";
-    ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
     ctx.strokeStyle = "#3a4f7a";
-    ctx.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
   } else if (type === TILE.START) {
     ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
-    ctx.fillRect(x + pad, y + pad, TILE_SIZE - pad * 2, TILE_SIZE - pad * 2);
+    ctx.fillRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
     ctx.strokeStyle = "#38bdf8";
     ctx.lineWidth = 2;
-    ctx.strokeRect(x + pad, y + pad, TILE_SIZE - pad * 2, TILE_SIZE - pad * 2);
+    ctx.strokeRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
   } else if (type === TILE.EXIT) {
-    const cx = x + TILE_SIZE / 2;
-    const cy = y + TILE_SIZE / 2;
-    const r = TILE_SIZE * 0.3;
+    const cx = x + tileSize / 2;
+    const cy = y + tileSize / 2;
+    const r = tileSize * 0.3;
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -133,9 +143,9 @@ function drawTile(row, col, type) {
     ctx.stroke();
   } else if (PORTAL_STYLES[type]) {
     const style = PORTAL_STYLES[type];
-    const cx = x + TILE_SIZE / 2;
-    const cy = y + TILE_SIZE / 2;
-    const r = TILE_SIZE * 0.32;
+    const cx = x + tileSize / 2;
+    const cy = y + tileSize / 2;
+    const r = tileSize * 0.32;
 
     ctx.save();
     ctx.beginPath();
@@ -151,7 +161,7 @@ function drawTile(row, col, type) {
     ctx.stroke();
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = `bold ${Math.round(TILE_SIZE * 0.28)}px system-ui, sans-serif`;
+    ctx.font = `bold ${Math.round(tileSize * 0.28)}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(style.label, cx, cy + 1);
@@ -190,18 +200,19 @@ function findLinkedPortal(grid, row, col) {
 function movePlayer(dRow, dCol) {
   if (levelComplete) return false;
 
+  const grid = getCurrentLevel().grid;
   const nextRow = player.row + dRow;
   const nextCol = player.col + dCol;
 
-  if (!isWalkable(sampleGrid, nextRow, nextCol)) {
+  if (!isWalkable(grid, nextRow, nextCol)) {
     return false;
   }
 
   player.row = nextRow;
   player.col = nextCol;
 
-  if (PORTAL_STYLES[sampleGrid[nextRow][nextCol]]) {
-    const linked = findLinkedPortal(sampleGrid, nextRow, nextCol);
+  if (PORTAL_STYLES[grid[nextRow][nextCol]]) {
+    const linked = findLinkedPortal(grid, nextRow, nextCol);
     if (linked) {
       player.row = linked.row;
       player.col = linked.col;
@@ -209,7 +220,7 @@ function movePlayer(dRow, dCol) {
   }
 
   moves += 1;
-  if (sampleGrid[player.row][player.col] === TILE.EXIT) {
+  if (grid[player.row][player.col] === TILE.EXIT) {
     levelComplete = true;
   }
 
@@ -218,12 +229,19 @@ function movePlayer(dRow, dCol) {
   return true;
 }
 
-function restartLevel() {
+function loadLevel(index) {
+  currentLevelIndex = index;
+  const grid = getCurrentLevel().grid;
+  tileSize = canvas.width / grid.length;
   moves = 0;
   levelComplete = false;
-  spawnPlayer(sampleGrid);
+  spawnPlayer(grid);
   updateHud();
   render();
+}
+
+function restartLevel() {
+  loadLevel(currentLevelIndex);
 }
 
 const KEY_DIRECTIONS = {
@@ -274,7 +292,7 @@ function drawWinBanner() {
 }
 
 function render() {
-  renderGrid(sampleGrid);
+  renderGrid(getCurrentLevel().grid);
   drawPlayer();
   if (levelComplete) {
     drawWinBanner();
@@ -282,4 +300,4 @@ function render() {
 }
 
 window.addEventListener("keydown", handleKeyDown);
-restartLevel();
+loadLevel(0);
