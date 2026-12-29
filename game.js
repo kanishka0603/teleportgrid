@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 3: Player entity, spawn logic, and glowing player rendering
+// Teleport Grid - Phase 4: Keyboard movement (WASD / Arrow keys) & collision
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -123,10 +123,52 @@ function renderGrid(grid) {
   }
 }
 
+function isWalkable(grid, row, col) {
+  if (row < 0 || row >= grid.length || col < 0 || col >= grid[0].length) {
+    return false;
+  }
+  return grid[row][col] !== TILE.WALL;
+}
+
+function movePlayer(dRow, dCol) {
+  const nextRow = player.row + dRow;
+  const nextCol = player.col + dCol;
+
+  if (!isWalkable(sampleGrid, nextRow, nextCol)) {
+    return false;
+  }
+
+  player.row = nextRow;
+  player.col = nextCol;
+  render();
+  return true;
+}
+
+const KEY_DIRECTIONS = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+  w: [-1, 0],
+  s: [1, 0],
+  a: [0, -1],
+  d: [0, 1],
+};
+
+function handleKeyDown(event) {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const dir = KEY_DIRECTIONS[key];
+  if (!dir) return;
+
+  event.preventDefault();
+  movePlayer(dir[0], dir[1]);
+}
+
 function render() {
   renderGrid(sampleGrid);
   drawPlayer();
 }
 
+window.addEventListener("keydown", handleKeyDown);
 spawnPlayer(sampleGrid);
 render();
