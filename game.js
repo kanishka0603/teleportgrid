@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 21: On-screen D-pad & responsive mobile layout
+// Teleport Grid - Phase 22: Win modal with Next Level & final polish
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -12,6 +12,12 @@ const muteBtn = document.getElementById("mute-btn");
 const undoBtn = document.getElementById("undo-btn");
 const restartBtn = document.getElementById("restart-btn");
 const dpadButtons = document.querySelectorAll(".dpad-btn");
+const winModal = document.getElementById("win-modal");
+const modalTitleEl = document.getElementById("modal-title");
+const modalStarsEl = document.getElementById("modal-stars");
+const modalStatsEl = document.getElementById("modal-stats");
+const modalReplayBtn = document.getElementById("modal-replay-btn");
+const modalNextBtn = document.getElementById("modal-next-btn");
 
 const TILE = {
   FLOOR: 0,
@@ -600,6 +606,7 @@ function movePlayer(dRow, dCol) {
     updateBestRecord(getCurrentLevel().id, moves, elapsedSeconds, stars);
     spawnParticles(player.row, player.col, "#22c55e", 22);
     playSound("win");
+    showWinModal(stars);
   } else {
     playSound("step");
   }
@@ -633,6 +640,7 @@ function loadLevel(index) {
   collectedKeys = new Set();
   moveHistory = [];
   totalKeys = countKeys(grid);
+  hideWinModal();
   spawnPlayer(grid);
   updateHud();
   render();
@@ -675,44 +683,23 @@ function handleKeyDown(event) {
   movePlayer(dir[0], dir[1]);
 }
 
-function drawWinBanner() {
-  const stars = calculateStars(moves, getCurrentLevel().parMoves);
-  const starText = "★".repeat(stars) + "☆".repeat(3 - stars);
+function showWinModal(stars) {
+  const isLastLevel = currentLevelIndex >= LEVELS.length - 1;
+  modalTitleEl.textContent = isLastLevel ? "ALL LEVELS CLEARED!" : "LEVEL COMPLETE!";
+  modalStarsEl.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+  modalStatsEl.textContent = `${moves} moves • ${formatTime(elapsedSeconds)}`;
+  modalNextBtn.textContent = isLastLevel ? "Play Again (Easy)" : "Next Level";
+  winModal.hidden = false;
+}
 
-  ctx.save();
-  ctx.fillStyle = "rgba(9, 13, 22, 0.82)";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#22c55e";
-  ctx.font = "bold 30px system-ui, sans-serif";
-  ctx.fillText("LEVEL COMPLETE!", canvas.width / 2, canvas.height / 2 - 34);
-
-  ctx.fillStyle = "#facc15";
-  ctx.font = "28px system-ui, sans-serif";
-  ctx.fillText(starText, canvas.width / 2, canvas.height / 2 + 2);
-
-  ctx.fillStyle = "#e6eefc";
-  ctx.font = "16px system-ui, sans-serif";
-  ctx.fillText(
-    `${moves} moves • ${formatTime(elapsedSeconds)}`,
-    canvas.width / 2,
-    canvas.height / 2 + 34
-  );
-
-  ctx.fillStyle = "#8fa3c7";
-  ctx.font = "14px system-ui, sans-serif";
-  ctx.fillText("Press R to restart", canvas.width / 2, canvas.height / 2 + 62);
-  ctx.restore();
+function hideWinModal() {
+  winModal.hidden = true;
 }
 
 function render() {
   renderGrid(getCurrentLevel().grid);
   drawPlayer();
   drawParticles();
-  if (levelComplete) {
-    drawWinBanner();
-  }
 }
 
 levelButtons.forEach((btn) => {
@@ -743,6 +730,17 @@ dpadButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     movePlayer(Number(btn.dataset.dr), Number(btn.dataset.dc));
   });
+});
+
+modalReplayBtn.addEventListener("click", () => {
+  restartLevel();
+  modalReplayBtn.blur();
+});
+
+modalNextBtn.addEventListener("click", () => {
+  const nextIndex = (currentLevelIndex + 1) % LEVELS.length;
+  loadLevel(nextIndex);
+  modalNextBtn.blur();
 });
 
 window.addEventListener("keydown", handleKeyDown);

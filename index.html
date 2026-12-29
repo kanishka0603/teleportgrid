@@ -36,6 +36,15 @@
 
     <section class="board-wrap">
       <canvas id="game-canvas" width="480" height="480" aria-label="Teleport Grid Game Board"></canvas>
+      <div id="win-modal" class="win-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+        <h2 id="modal-title">LEVEL COMPLETE!</h2>
+        <p id="modal-stars" class="modal-stars">★★★</p>
+        <p id="modal-stats" class="modal-stats">0 moves • 0s</p>
+        <div class="modal-actions">
+          <button id="modal-replay-btn" class="action-btn" type="button">Replay</button>
+          <button id="modal-next-btn" class="level-btn active" type="button">Next Level</button>
+        </div>
+      </div>
     </section>
 
     <section class="dpad" aria-label="Directional Controls">
