@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 8: Easy level design & levels structure
+// Teleport Grid - Phase 9: Medium level design (10x10 with 2 teleport pairs)
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -35,6 +35,23 @@ const LEVELS = [
       [0, 0, 0, 1, 1, 1, 1, 0],
       [0, 1, 0, 0, 0, 1, 0, 0],
       [0, 1, 1, 1, 0, 1, 0, 3],
+    ],
+  },
+  {
+    id: "medium",
+    name: "Medium",
+    parMoves: 20,
+    grid: [
+      [2, 0, 0, 1, 0, 0, 1, 0, 0, 0],
+      [0, 1, 0, 1, 0, 0, 1, 4, 0, 0],
+      [0, 1, 0, 4, 1, 0, 1, 1, 0, 1],
+      [0, 0, 0, 1, 1, 0, 0, 1, 0, 0],
+      [1, 1, 1, 1, 1, 1, 0, 5, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 1, 1, 1],
+      [0, 1, 1, 0, 1, 1, 1, 1, 0, 0],
+      [0, 5, 0, 0, 0, 1, 0, 0, 0, 0],
+      [0, 1, 1, 1, 0, 0, 0, 0, 0, 1],
+      [0, 0, 0, 1, 1, 1, 1, 1, 0, 3],
     ],
   },
 ];
