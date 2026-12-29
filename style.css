@@ -73,6 +73,44 @@ body {
   color: var(--text);
 }
 
+.level-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.level-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.level-btn,
+.action-btn {
+  background: #0e1526;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.level-btn:hover,
+.action-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.level-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .board-wrap {
   display: grid;
   place-items: center;

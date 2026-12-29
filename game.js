@@ -1,9 +1,11 @@
-// Teleport Grid - Phase 10: Hard level design (12x12 with 3 teleport pairs)
+// Teleport Grid - Phase 11: Level selector UI (Easy / Medium / Hard)
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 const levelLabelEl = document.getElementById("level-label");
 const movesLabelEl = document.getElementById("moves-label");
+const levelButtons = document.querySelectorAll(".level-btn");
+const restartBtn = document.getElementById("restart-btn");
 
 const TILE = {
   FLOOR: 0,
@@ -93,6 +95,10 @@ function getCurrentLevel() {
 function updateHud() {
   levelLabelEl.textContent = getCurrentLevel().name;
   movesLabelEl.textContent = String(moves);
+  levelButtons.forEach((btn) => {
+    const idx = Number(btn.dataset.level);
+    btn.classList.toggle("active", idx === currentLevelIndex);
+  });
 }
 
 function findStartPosition(grid) {
@@ -334,6 +340,18 @@ function render() {
     drawWinBanner();
   }
 }
+
+levelButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    loadLevel(Number(btn.dataset.level));
+    btn.blur();
+  });
+});
+
+restartBtn.addEventListener("click", () => {
+  restartLevel();
+  restartBtn.blur();
+});
 
 window.addEventListener("keydown", handleKeyDown);
 loadLevel(0);
