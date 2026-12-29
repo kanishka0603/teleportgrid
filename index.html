@@ -38,6 +38,13 @@
       <canvas id="game-canvas" width="480" height="480" aria-label="Teleport Grid Game Board"></canvas>
     </section>
 
+    <section class="dpad" aria-label="Directional Controls">
+      <button class="dpad-btn dpad-up" data-dr="-1" data-dc="0" type="button" aria-label="Move Up">▲</button>
+      <button class="dpad-btn dpad-left" data-dr="0" data-dc="-1" type="button" aria-label="Move Left">◀</button>
+      <button class="dpad-btn dpad-down" data-dr="1" data-dc="0" type="button" aria-label="Move Down">▼</button>
+      <button class="dpad-btn dpad-right" data-dr="0" data-dc="1" type="button" aria-label="Move Right">▶</button>
+    </section>
+
     <footer class="controls-bar">
       <p class="best-record">Best: <strong id="best-label">—</strong></p>
       <p class="hint">Use Arrow Keys or WASD to move. Z to undo, R to restart.</p>

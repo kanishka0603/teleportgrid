@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 20: Web Audio API sound effects & mute toggle
+// Teleport Grid - Phase 21: On-screen D-pad & responsive mobile layout
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -11,6 +11,7 @@ const levelButtons = document.querySelectorAll(".level-btn");
 const muteBtn = document.getElementById("mute-btn");
 const undoBtn = document.getElementById("undo-btn");
 const restartBtn = document.getElementById("restart-btn");
+const dpadButtons = document.querySelectorAll(".dpad-btn");
 
 const TILE = {
   FLOOR: 0,
@@ -736,6 +737,12 @@ undoBtn.addEventListener("click", () => {
 restartBtn.addEventListener("click", () => {
   restartLevel();
   restartBtn.blur();
+});
+
+dpadButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    movePlayer(Number(btn.dataset.dr), Number(btn.dataset.dc));
+  });
 });
 
 window.addEventListener("keydown", handleKeyDown);

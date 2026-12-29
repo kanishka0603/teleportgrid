@@ -146,3 +146,54 @@ body {
 .best-record strong {
   color: #facc15;
 }
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 8px;
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+
+.dpad-btn {
+  background: #0e1526;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dpad-btn:active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent);
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 10px;
+  }
+
+  .app {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .hud {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stats {
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+}
