@@ -1,8 +1,9 @@
-// Teleport Grid - Phase 11: Level selector UI (Easy / Medium / Hard)
+// Teleport Grid - Phase 12: Collectible Energy Keys to unlock the exit portal
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 const levelLabelEl = document.getElementById("level-label");
+const keysLabelEl = document.getElementById("keys-label");
 const movesLabelEl = document.getElementById("moves-label");
 const levelButtons = document.querySelectorAll(".level-btn");
 const restartBtn = document.getElementById("restart-btn");
@@ -15,6 +16,7 @@ const TILE = {
   PORTAL_A: 4,
   PORTAL_B: 5,
   PORTAL_C: 6,
+  KEY: 7,
 };
 
 const PORTAL_STYLES = {
@@ -35,7 +37,7 @@ const LEVELS = [
       [0, 0, 0, 1, 1, 0, 1, 0],
       [1, 1, 0, 0, 1, 1, 4, 0],
       [0, 0, 0, 1, 1, 1, 1, 0],
-      [0, 1, 0, 0, 0, 1, 0, 0],
+      [0, 1, 0, 0, 0, 1, 7, 0],
       [0, 1, 1, 1, 0, 1, 0, 3],
     ],
   },
@@ -44,13 +46,13 @@ const LEVELS = [
     name: "Medium",
     parMoves: 20,
     grid: [
-      [2, 0, 0, 1, 0, 0, 1, 0, 0, 0],
+      [2, 0, 0, 1, 0, 0, 1, 7, 0, 0],
       [0, 1, 0, 1, 0, 0, 1, 4, 0, 0],
       [0, 1, 0, 4, 1, 0, 1, 1, 0, 1],
       [0, 0, 0, 1, 1, 0, 0, 1, 0, 0],
       [1, 1, 1, 1, 1, 1, 0, 5, 0, 0],
       [0, 0, 0, 0, 1, 0, 0, 1, 1, 1],
-      [0, 1, 1, 0, 1, 1, 1, 1, 0, 0],
+      [0, 1, 1, 0, 1, 1, 1, 1, 7, 0],
       [0, 5, 0, 0, 0, 1, 0, 0, 0, 0],
       [0, 1, 1, 1, 0, 0, 0, 0, 0, 1],
       [0, 0, 0, 1, 1, 1, 1, 1, 0, 3],
@@ -61,7 +63,7 @@ const LEVELS = [
     name: "Hard",
     parMoves: 25,
     grid: [
-      [2, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0],
+      [2, 0, 0, 1, 0, 0, 1, 0, 0, 7, 1, 0],
       [0, 1, 0, 1, 0, 0, 1, 0, 1, 4, 0, 0],
       [0, 1, 0, 0, 4, 1, 1, 0, 1, 1, 0, 1],
       [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0],
@@ -69,7 +71,7 @@ const LEVELS = [
       [0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1],
       [0, 1, 5, 0, 1, 0, 1, 1, 0, 0, 0, 0],
       [0, 1, 1, 0, 1, 0, 1, 0, 6, 0, 1, 0],
-      [0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0],
+      [0, 7, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0],
       [0, 6, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0],
       [0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1],
       [0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 3],
@@ -87,13 +89,30 @@ const player = {
 
 let moves = 0;
 let levelComplete = false;
+let collectedKeys = new Set();
+let totalKeys = 0;
 
 function getCurrentLevel() {
   return LEVELS[currentLevelIndex];
 }
 
+function countKeys(grid) {
+  let count = 0;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      if (grid[r][c] === TILE.KEY) count += 1;
+    }
+  }
+  return count;
+}
+
+function isExitUnlocked() {
+  return collectedKeys.size >= totalKeys;
+}
+
 function updateHud() {
   levelLabelEl.textContent = getCurrentLevel().name;
+  keysLabelEl.textContent = `${collectedKeys.size}/${totalKeys}`;
   movesLabelEl.textContent = String(moves);
   levelButtons.forEach((btn) => {
     const idx = Number(btn.dataset.level);
@@ -175,14 +194,34 @@ function drawTile(row, col, type) {
     const cx = x + tileSize / 2;
     const cy = y + tileSize / 2;
     const r = tileSize * 0.3;
+    const unlocked = isExitUnlocked();
 
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(34, 197, 94, 0.25)";
+    ctx.fillStyle = unlocked ? "rgba(34, 197, 94, 0.25)" : "rgba(148, 163, 184, 0.14)";
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "#22c55e";
+    ctx.strokeStyle = unlocked ? "#22c55e" : "#64748b";
     ctx.stroke();
+  } else if (type === TILE.KEY && !collectedKeys.has(`${row},${col}`)) {
+    const cx = x + tileSize / 2;
+    const cy = y + tileSize / 2;
+    const r = tileSize * 0.22;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(250, 204, 21, 0.28)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fef08a";
+    ctx.stroke();
+    ctx.restore();
   } else if (PORTAL_STYLES[type]) {
     const style = PORTAL_STYLES[type];
     const cx = x + tileSize / 2;
@@ -262,7 +301,12 @@ function movePlayer(dRow, dCol) {
   }
 
   moves += 1;
-  if (grid[player.row][player.col] === TILE.EXIT) {
+
+  if (grid[player.row][player.col] === TILE.KEY) {
+    collectedKeys.add(`${player.row},${player.col}`);
+  }
+
+  if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
     levelComplete = true;
   }
 
@@ -277,6 +321,8 @@ function loadLevel(index) {
   tileSize = canvas.width / grid.length;
   moves = 0;
   levelComplete = false;
+  collectedKeys = new Set();
+  totalKeys = countKeys(grid);
   spawnPlayer(grid);
   updateHud();
   render();
