@@ -1,10 +1,11 @@
-// Teleport Grid - Phase 17: Teleportation particle burst & visual feedback
+// Teleport Grid - Phase 18: Timer & Star Rating system
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 const levelLabelEl = document.getElementById("level-label");
 const keysLabelEl = document.getElementById("keys-label");
 const movesLabelEl = document.getElementById("moves-label");
+const timeLabelEl = document.getElementById("time-label");
 const levelButtons = document.querySelectorAll(".level-btn");
 const undoBtn = document.getElementById("undo-btn");
 const restartBtn = document.getElementById("restart-btn");
@@ -108,6 +109,35 @@ let totalKeys = 0;
 let moveHistory = [];
 let particles = [];
 let animFrameId = null;
+let elapsedSeconds = 0;
+let timerInterval = null;
+
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return mins > 0 ? `${mins}m ${String(secs).padStart(2, "0")}s` : `${secs}s`;
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  timerInterval = setInterval(() => {
+    elapsedSeconds += 1;
+    timeLabelEl.textContent = formatTime(elapsedSeconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function calculateStars(moveCount, parMoves) {
+  if (moveCount <= parMoves) return 3;
+  if (moveCount <= parMoves + 5) return 2;
+  return 1;
+}
 
 function spawnParticles(row, col, color, count = 14) {
   const cx = col * tileSize + tileSize / 2;
@@ -187,6 +217,7 @@ function updateHud() {
   levelLabelEl.textContent = getCurrentLevel().name;
   keysLabelEl.textContent = `${collectedKeys.size}/${totalKeys}`;
   movesLabelEl.textContent = String(moves);
+  timeLabelEl.textContent = formatTime(elapsedSeconds);
   undoBtn.disabled = moveHistory.length === 0;
   levelButtons.forEach((btn) => {
     const idx = Number(btn.dataset.level);
@@ -466,12 +497,14 @@ function movePlayer(dRow, dCol) {
   player.row = nextRow;
   player.col = nextCol;
   moves += 1;
+  startTimer();
 
   const outcome = applyTileEffects(grid);
   if (outcome === "hazard") {
     spawnPlayer(grid);
   } else if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
     levelComplete = true;
+    stopTimer();
     spawnParticles(player.row, player.col, "#22c55e", 22);
   }
 
@@ -497,6 +530,8 @@ function loadLevel(index) {
   currentLevelIndex = index;
   const grid = getCurrentLevel().grid;
   tileSize = canvas.width / grid.length;
+  stopTimer();
+  elapsedSeconds = 0;
   moves = 0;
   levelComplete = false;
   collectedKeys = new Set();
@@ -545,22 +580,33 @@ function handleKeyDown(event) {
 }
 
 function drawWinBanner() {
+  const stars = calculateStars(moves, getCurrentLevel().parMoves);
+  const starText = "★".repeat(stars) + "☆".repeat(3 - stars);
+
   ctx.save();
-  ctx.fillStyle = "rgba(9, 13, 22, 0.78)";
+  ctx.fillStyle = "rgba(9, 13, 22, 0.82)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#22c55e";
-  ctx.font = "bold 32px system-ui, sans-serif";
-  ctx.fillText("LEVEL COMPLETE!", canvas.width / 2, canvas.height / 2 - 16);
+  ctx.font = "bold 30px system-ui, sans-serif";
+  ctx.fillText("LEVEL COMPLETE!", canvas.width / 2, canvas.height / 2 - 34);
+
+  ctx.fillStyle = "#facc15";
+  ctx.font = "28px system-ui, sans-serif";
+  ctx.fillText(starText, canvas.width / 2, canvas.height / 2 + 2);
 
   ctx.fillStyle = "#e6eefc";
-  ctx.font = "18px system-ui, sans-serif";
-  ctx.fillText(`Cleared in ${moves} moves`, canvas.width / 2, canvas.height / 2 + 18);
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(
+    `${moves} moves • ${formatTime(elapsedSeconds)}`,
+    canvas.width / 2,
+    canvas.height / 2 + 34
+  );
 
   ctx.fillStyle = "#8fa3c7";
   ctx.font = "14px system-ui, sans-serif";
-  ctx.fillText("Press R to restart", canvas.width / 2, canvas.height / 2 + 48);
+  ctx.fillText("Press R to restart", canvas.width / 2, canvas.height / 2 + 62);
   ctx.restore();
 }
 
