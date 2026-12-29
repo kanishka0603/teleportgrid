@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 19: LocalStorage persistence for best records
+// Teleport Grid - Phase 20: Web Audio API sound effects & mute toggle
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -8,6 +8,7 @@ const movesLabelEl = document.getElementById("moves-label");
 const timeLabelEl = document.getElementById("time-label");
 const bestLabelEl = document.getElementById("best-label");
 const levelButtons = document.querySelectorAll(".level-btn");
+const muteBtn = document.getElementById("mute-btn");
 const undoBtn = document.getElementById("undo-btn");
 const restartBtn = document.getElementById("restart-btn");
 
@@ -136,6 +137,57 @@ function stopTimer() {
 
 const STORAGE_KEY = "teleport-grid-records-v1";
 let records = loadRecords();
+let audioCtx = null;
+let isMuted = false;
+
+function getAudioContext() {
+  if (!audioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) audioCtx = new AudioCtx();
+  }
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = "sine", volume = 0.08) {
+  if (isMuted) return;
+  const ac = getAudioContext();
+  if (!ac) return;
+  if (ac.state === "suspended") ac.resume();
+
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ac.currentTime);
+  gain.gain.setValueAtTime(volume, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.start();
+  osc.stop(ac.currentTime + duration);
+}
+
+const SOUND_EFFECTS = {
+  step: () => playTone(260, 0.06, "sine", 0.05),
+  teleport: () => {
+    playTone(520, 0.12, "triangle", 0.09);
+    setTimeout(() => playTone(780, 0.14, "sine", 0.08), 55);
+  },
+  key: () => {
+    playTone(660, 0.09, "triangle", 0.08);
+    setTimeout(() => playTone(880, 0.12, "triangle", 0.08), 60);
+  },
+  hazard: () => playTone(140, 0.22, "sawtooth", 0.09),
+  win: () => {
+    playTone(523, 0.12, "triangle", 0.09);
+    setTimeout(() => playTone(659, 0.12, "triangle", 0.09), 90);
+    setTimeout(() => playTone(784, 0.22, "triangle", 0.1), 180);
+  },
+};
+
+function playSound(name) {
+  if (SOUND_EFFECTS[name]) SOUND_EFFECTS[name]();
+}
 
 function loadRecords() {
   try {
@@ -476,12 +528,14 @@ function applyTileEffects(grid) {
 
     if (tile === TILE.HAZARD || (tile === TILE.LASER_GATE && isLaserActive())) {
       spawnParticles(player.row, player.col, "#ef4444", 16);
+      playSound("hazard");
       return "hazard";
     }
 
     if (tile === TILE.KEY && !collectedKeys.has(`${player.row},${player.col}`)) {
       collectedKeys.add(`${player.row},${player.col}`);
       spawnParticles(player.row, player.col, "#facc15", 12);
+      playSound("key");
     }
 
     if (PORTAL_STYLES[tile]) {
@@ -492,6 +546,7 @@ function applyTileEffects(grid) {
         player.row = linked.row;
         player.col = linked.col;
         spawnParticles(player.row, player.col, color, 14);
+        playSound("teleport");
         break;
       }
     }
@@ -543,6 +598,9 @@ function movePlayer(dRow, dCol) {
     const stars = calculateStars(moves, getCurrentLevel().parMoves);
     updateBestRecord(getCurrentLevel().id, moves, elapsedSeconds, stars);
     spawnParticles(player.row, player.col, "#22c55e", 22);
+    playSound("win");
+  } else {
+    playSound("step");
   }
 
   updateHud();
@@ -661,6 +719,13 @@ levelButtons.forEach((btn) => {
     loadLevel(Number(btn.dataset.level));
     btn.blur();
   });
+});
+
+muteBtn.addEventListener("click", () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? "Sound: Off" : "Sound: On";
+  muteBtn.setAttribute("aria-pressed", String(isMuted));
+  muteBtn.blur();
 });
 
 undoBtn.addEventListener("click", () => {
