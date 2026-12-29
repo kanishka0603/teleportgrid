@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 2: Grid data model and tile renderer
+// Teleport Grid - Phase 3: Player entity, spawn logic, and glowing player rendering
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -23,6 +23,58 @@ const sampleGrid = [
 
 const GRID_SIZE = sampleGrid.length;
 const TILE_SIZE = canvas.width / GRID_SIZE;
+
+const player = {
+  row: 0,
+  col: 0,
+};
+
+function findStartPosition(grid) {
+  for (let row = 0; row < grid.length; row++) {
+    for (let col = 0; col < grid[row].length; col++) {
+      if (grid[row][col] === TILE.START) {
+        return { row, col };
+      }
+    }
+  }
+  return { row: 0, col: 0 };
+}
+
+function spawnPlayer(grid) {
+  const start = findStartPosition(grid);
+  player.row = start.row;
+  player.col = start.col;
+}
+
+function drawPlayer() {
+  const cx = player.col * TILE_SIZE + TILE_SIZE / 2;
+  const cy = player.row * TILE_SIZE + TILE_SIZE / 2;
+  const radius = TILE_SIZE * 0.28;
+
+  ctx.save();
+
+  // Outer radial glow
+  const glow = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 1.8);
+  glow.addColorStop(0, "rgba(56, 189, 248, 0.75)");
+  glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glowing core
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#7dd3fc";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+
+  ctx.restore();
+}
 
 function drawTile(row, col, type) {
   const x = col * TILE_SIZE;
@@ -71,4 +123,10 @@ function renderGrid(grid) {
   }
 }
 
-renderGrid(sampleGrid);
+function render() {
+  renderGrid(sampleGrid);
+  drawPlayer();
+}
+
+spawnPlayer(sampleGrid);
+render();
