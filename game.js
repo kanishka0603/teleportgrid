@@ -1,4 +1,4 @@
-// Teleport Grid - Phase 12: Collectible Energy Keys to unlock the exit portal
+// Teleport Grid - Phase 13: One-way directional boost/slide tiles
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -17,6 +17,17 @@ const TILE = {
   PORTAL_B: 5,
   PORTAL_C: 6,
   KEY: 7,
+  BOOST_UP: 8,
+  BOOST_RIGHT: 9,
+  BOOST_DOWN: 10,
+  BOOST_LEFT: 11,
+};
+
+const BOOST_DIRS = {
+  [TILE.BOOST_UP]: { dr: -1, dc: 0, symbol: "▲" },
+  [TILE.BOOST_RIGHT]: { dr: 0, dc: 1, symbol: "▶" },
+  [TILE.BOOST_DOWN]: { dr: 1, dc: 0, symbol: "▼" },
+  [TILE.BOOST_LEFT]: { dr: 0, dc: -1, symbol: "◀" },
 };
 
 const PORTAL_STYLES = {
@@ -35,7 +46,7 @@ const LEVELS = [
       [0, 1, 0, 1, 0, 1, 1, 0],
       [0, 1, 4, 0, 0, 0, 1, 0],
       [0, 0, 0, 1, 1, 0, 1, 0],
-      [1, 1, 0, 0, 1, 1, 4, 0],
+      [1, 1, 0, 0, 1, 1, 4, 10],
       [0, 0, 0, 1, 1, 1, 1, 0],
       [0, 1, 0, 0, 0, 1, 7, 0],
       [0, 1, 1, 1, 0, 1, 0, 3],
@@ -47,7 +58,7 @@ const LEVELS = [
     parMoves: 20,
     grid: [
       [2, 0, 0, 1, 0, 0, 1, 7, 0, 0],
-      [0, 1, 0, 1, 0, 0, 1, 4, 0, 0],
+      [0, 1, 0, 1, 0, 0, 1, 4, 10, 0],
       [0, 1, 0, 4, 1, 0, 1, 1, 0, 1],
       [0, 0, 0, 1, 1, 0, 0, 1, 0, 0],
       [1, 1, 1, 1, 1, 1, 0, 5, 0, 0],
@@ -64,7 +75,7 @@ const LEVELS = [
     parMoves: 25,
     grid: [
       [2, 0, 0, 1, 0, 0, 1, 0, 0, 7, 1, 0],
-      [0, 1, 0, 1, 0, 0, 1, 0, 1, 4, 0, 0],
+      [0, 1, 0, 1, 0, 0, 1, 0, 1, 4, 10, 0],
       [0, 1, 0, 0, 4, 1, 1, 0, 1, 1, 0, 1],
       [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0],
       [1, 1, 1, 1, 1, 1, 0, 1, 5, 0, 0, 1],
@@ -247,6 +258,23 @@ function drawTile(row, col, type) {
     ctx.textBaseline = "middle";
     ctx.fillText(style.label, cx, cy + 1);
     ctx.restore();
+  } else if (BOOST_DIRS[type]) {
+    const cx = x + tileSize / 2;
+    const cy = y + tileSize / 2;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(20, 184, 166, 0.18)";
+    ctx.fillRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
+    ctx.strokeStyle = "#14b8a6";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + pad, y + pad, tileSize - pad * 2, tileSize - pad * 2);
+
+    ctx.fillStyle = "#2dd4bf";
+    ctx.font = `bold ${Math.round(tileSize * 0.4)}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(BOOST_DIRS[type].symbol, cx, cy + 1);
+    ctx.restore();
   }
 }
 
@@ -278,6 +306,39 @@ function findLinkedPortal(grid, row, col) {
   return null;
 }
 
+function applyTileEffects(grid) {
+  let steps = 0;
+  while (steps < 16) {
+    steps += 1;
+    const tile = grid[player.row][player.col];
+
+    if (tile === TILE.KEY) {
+      collectedKeys.add(`${player.row},${player.col}`);
+    }
+
+    if (PORTAL_STYLES[tile]) {
+      const linked = findLinkedPortal(grid, player.row, player.col);
+      if (linked) {
+        player.row = linked.row;
+        player.col = linked.col;
+        break;
+      }
+    }
+
+    if (BOOST_DIRS[tile]) {
+      const { dr, dc } = BOOST_DIRS[tile];
+      const slideRow = player.row + dr;
+      const slideCol = player.col + dc;
+      if (isWalkable(grid, slideRow, slideCol)) {
+        player.row = slideRow;
+        player.col = slideCol;
+        continue;
+      }
+    }
+    break;
+  }
+}
+
 function movePlayer(dRow, dCol) {
   if (levelComplete) return false;
 
@@ -291,21 +352,9 @@ function movePlayer(dRow, dCol) {
 
   player.row = nextRow;
   player.col = nextCol;
-
-  if (PORTAL_STYLES[grid[nextRow][nextCol]]) {
-    const linked = findLinkedPortal(grid, nextRow, nextCol);
-    if (linked) {
-      player.row = linked.row;
-      player.col = linked.col;
-    }
-  }
+  applyTileEffects(grid);
 
   moves += 1;
-
-  if (grid[player.row][player.col] === TILE.KEY) {
-    collectedKeys.add(`${player.row},${player.col}`);
-  }
-
   if (grid[player.row][player.col] === TILE.EXIT && isExitUnlocked()) {
     levelComplete = true;
   }
